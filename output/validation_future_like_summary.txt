@@ -1,0 +1,13 @@
+===== 未來場景驗證摘要 =====
+驗證日期: >= 2024-01-01
+驗證場數: 38
+模型: xgboost (Optimized: True)
+特徵數: 35
+賽前賠率: ['B365H', 'B365D', 'B365A']
+
+--- 評估指標 ---
+  CorrectScoreAcc: 0.0526
+  Top3_Coverage: 0.2105
+  Top5_Coverage: 0.3947
+  LogLoss: 3.5217
+  LowScoreAcc_Top1: 0.1667

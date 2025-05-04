@@ -1,0 +1,24 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment (if you use one)
+venv/
+env/
+.venv/
+
+# Output folder (contains generated files, models, etc.)
+output/
+
+# Large data files (optional, depends on size and if they change)
+# data/*.csv
+# *.csv
+
+# IDE files
+.idea/
+.vscode/
+
+# OS specific files
+.DS_Store
+Thumbs.db

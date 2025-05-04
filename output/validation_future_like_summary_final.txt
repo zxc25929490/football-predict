@@ -1,0 +1,15 @@
+===== 未來場景驗證摘要 =====
+驗證日期: >= 2024-01-01
+總比賽數: 38
+成功模擬特徵數: 38
+成功預測數 (用於評估): 38
+模型: xgboost (Optimized: True)
+特徵數: 93
+賽前可用賠率列: ['B365H', 'B365D', 'B365A']
+
+--- 評估指標 ---
+  CorrectScoreAcc: 0.0526
+  Top3_Coverage: 0.2105
+  Top5_Coverage: 0.3684
+  LogLoss: 3.4868
+  LowScoreAcc_Top1: 0.1667
