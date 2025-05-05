@@ -19,47 +19,51 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 ERROR_ANALYSIS_OUTPUT_FILE_TPL = os.path.join(config.OUTPUT_FOLDER, "{model_name}_error_analysis_detail.csv") # 更名
 CONFUSION_MATRIX_OUTPUT_FILE_TPL = os.path.join(config.OUTPUT_FOLDER, "{model_name}_confusion_matrix.png")
 
-def load_model_and_features(model_base_name, output_folder, optimized=False): # 添加 optimized 參數
-    """加載模型 (可能包含 FTHG/FTAG) 和特徵 - 修正文件名邏輯"""
-    model_file_suffix = "_opt" if optimized else "_base" # 根據傳入參數確定後綴
-    logging.info(f"嘗試加載模型 '{model_base_name}' (後綴: {model_file_suffix})...")
+# *** Add 'features_path_override=None' to the function signature ***
+def load_model_and_features(model_base_name, output_folder, optimized=True, features_path_override=None):
+    """Loads model and features, allowing override for the features path."""
+    logging.info(f"Loading assets for error analysis: {model_base_name} (Optimized: {optimized})")
+    model_file_suffix = "_opt" if optimized else "_base"
 
-    # 構建正確的文件名
+    # --- Load Model ---
     model_fthg_path = os.path.join(output_folder, f'{model_base_name}_FTHG{model_file_suffix}_model.joblib')
     model_ftag_path = os.path.join(output_folder, f'{model_base_name}_FTAG{model_file_suffix}_model.joblib')
-    features_path = os.path.join(output_folder, f'{model_base_name}_features.joblib') # 特徵文件名通常不帶後綴
-
     model_pkg = {}
+    try:
+        model_pkg['FTHG_model'] = joblib.load(model_fthg_path)
+        model_pkg['FTAG_model'] = joblib.load(model_ftag_path)
+        logging.info("Models loaded successfully for analysis.")
+    except FileNotFoundError:
+        logging.error(f"Error analysis: Model files not found ({model_fthg_path} or {model_ftag_path})")
+        return None, None
+    except Exception as e:
+        logging.error(f"Error analysis: Error loading models: {e}")
+        return None, None
+
+    # --- Load Features ---
     features = None
-    model_fthg_loaded = False
-    model_ftag_loaded = False
+    # *** Use the override path if provided and exists ***
+    if features_path_override and os.path.exists(features_path_override):
+        features_path_to_load = features_path_override
+        logging.info(f"Using provided features path override: {features_path_to_load}")
+    else:
+        # *** Otherwise, use the default path ***
+        features_path_to_load = os.path.join(output_folder, f'{model_base_name}_features.joblib')
+        if features_path_override:
+             logging.warning(f"Provided features path override '{features_path_override}' not found. Using default: {features_path_to_load}")
 
-    # 加載 FTHG 模型
-    if os.path.exists(model_fthg_path):
-        try: model_pkg['FTHG_model'] = joblib.load(model_fthg_path); model_fthg_loaded = True
-        except Exception as e: logging.error(f"加載 FTHG 模型失敗 ({model_fthg_path}): {e}")
-    else: logging.warning(f"未找到 FTHG 模型: {model_fthg_path}")
+    if os.path.exists(features_path_to_load):
+        try:
+            features = joblib.load(features_path_to_load)
+            logging.info(f"Features loaded successfully from: {features_path_to_load} ({len(features)} features)")
+        except Exception as e:
+            logging.error(f"Error analysis: Error loading features from {features_path_to_load}: {e}")
+            return None, None # Cannot proceed without features
+    else:
+         logging.error(f"Error analysis: Features file not found at {features_path_to_load}")
+         return None, None # Cannot proceed without features
 
-    # 加載 FTAG 模型
-    if os.path.exists(model_ftag_path):
-        try: model_pkg['FTAG_model'] = joblib.load(model_ftag_path); model_ftag_loaded = True
-        except Exception as e: logging.error(f"加載 FTAG 模型失敗 ({model_ftag_path}): {e}")
-    else: logging.warning(f"未找到 FTAG 模型: {model_ftag_path}")
-
-    # 檢查模型是否都加載成功
-    if not model_fthg_loaded or not model_ftag_loaded:
-         logging.error("未能成功加載完整的模型組件 (FTHG 或 FTAG 模型缺失)。")
-         return None, None
-
-    # 加載特徵文件
-    if os.path.exists(features_path):
-        try: features = joblib.load(features_path)
-        except Exception as e: logging.error(f"加載特徵文件失敗 ({features_path}): {e}"); return None, None
-    else: logging.error(f"未找到特徵文件: {features_path}"); return None, None
-
-    logging.info(f"成功加載模型 '{model_base_name}' (後綴: {model_file_suffix}) 組件和 {len(features)} 個特徵。")
     return model_pkg, features
-
 def analyze_errors(model_pkg, features, data_subset_for_analysis, model_name):
     """執行錯誤分析 (適用於多分類模型)"""
     logging.info(f"--- 開始對模型 '{model_name}' 進行錯誤分析 ---")
